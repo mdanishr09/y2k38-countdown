@@ -1,0 +1,34 @@
+/* =============================================================
+   tokens.css
+   Design tokens: colours, fonts, radii and the three accent modes (live / limit / overflow).
+   Light and dark palettes are chosen automatically from the visitor's OS setting.
+   Change a value here and it updates everywhere.
+   ============================================================= */
+
+/* ---------- Tokens ---------- */
+:root {
+  color-scheme: dark light;
+  --bg: #0d111c;
+  --surface: #151b2b;
+  --raised: #1b2236;
+  --line: #29324c;
+  --text: #e8ebf4;
+  --muted: #98a2bf;
+  --ice: #7fd1ff;
+  --ember: #ffb454;
+  --danger: #ff6b6b;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 12px;
+  --gutter: clamp(1rem, 4vw, 2rem);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f4f5f9; --surface: #ffffff; --raised: #eef0f7; --line: #d6dae8;
+    --text: #161a28; --muted: #55607f;
+    --ice: #075985; --ember: #8a4f00; --danger: #b71c1c;
+  }
+}
+[data-mode="overflow"] { --accent: var(--danger); }
+[data-mode="limit"]    { --accent: var(--ember); }
+[data-mode="live"]     { --accent: var(--ice); }

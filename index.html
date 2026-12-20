@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<!-- Content Security Policy: only this site's own files may run or style the page (no inline script or CSS).
+     connect-src lists the only hosts the page may contact: itself and three public time APIs used as a fallback. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://timeapi.io https://worldtimeapi.org https://time.now; base-uri 'none'; form-action 'none'" />
+<meta name="color-scheme" content="dark light" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0d111c" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#f4f5f9" media="(prefers-color-scheme: light)" />
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<meta name="description" content="Live countdown to the Year 2038 problem, with an interactive view of the 32-bit Unix timestamp overflowing." />
+<title>Y2K38 – Live countdown to the Unix 2038 overflow</title>
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Y2K38 – Live countdown to the Unix 2038 overflow" />
+<meta property="og:description" content="Live countdown to the Year 2038 problem, with an interactive view of the 32-bit Unix timestamp overflowing." />
+<meta name="twitter:card" content="summary" />
+<!-- TODO once the final URL is known: <link rel="canonical">, og:url, og:image, and a 180x180 PNG apple-touch-icon (all need absolute URLs). -->
+<!-- Stylesheets: tokens -> base -> components -> responsive (order matters: later files override earlier ones) -->
+<link rel="stylesheet" href="styles/tokens.css" />
+<link rel="stylesheet" href="styles/base.css" />
+<link rel="stylesheet" href="styles/components.css" />
+<link rel="stylesheet" href="styles/responsive.css" />
+<noscript><link rel="stylesheet" href="styles/noscript.css" /></noscript>
+</head>
+<!-- data-mode on <body> drives the accent colour: live (blue), limit (amber), overflow (red) -->
+<body data-mode="live">
+<div class="wrap">
+
+  <!-- Screen-reader-only live region; main.js writes important changes here -->
+  <p class="sr" id="announce" role="status"></p>
+
+  <!-- Hero: status, title, intro and the live countdown -->
+  <header class="hero">
+    <noscript><p class="skew">This page needs JavaScript to show the live countdown.</p></noscript>
+    <p class="status"><span class="dot" aria-hidden="true"></span><span id="statusText">Live, UTC</span></p>
+    <div class="hero-top">
+    <div><h1>Y2K38</h1>
+    <p class="sub">When 32-bit Unix time runs out</p></div>
+    <p class="lede">A signed 32-bit Unix clock can’t count past
+      <time datetime="2038-01-19T03:14:07Z">03:14:07 UTC on 19 January 2038</time>.
+      One second later it wraps back to December 1901. The countdown ends at that wrap.</p>
+    </div>
+
+    <!-- Shown by CSS after 4 s unless main.js has started (it adds .js-ready to <html>).
+         Catches the case where the script files fail to load, e.g. a server that does not serve scripts/ -->
+    <p class="load-error" role="alert">The live countdown did not start because the page scripts did not load. If you are serving this site yourself, check that the <code>scripts</code> folder is served next to <code>index.html</code>, then reload. The browser console lists the failing file.</p>
+
+    <p class="skew" id="skew" hidden></p>
+
+    <p class="cd-cap" id="cdCap">Time left until the counter overflows</p>
+    <div class="countdown" role="timer" aria-label="Time remaining until the 32-bit overflow">
+      <div class="unit"><span class="num" id="cdYears">--</span><span class="lbl">years</span></div>
+      <div class="unit"><span class="num" id="cdMonths">--</span><span class="lbl">months</span></div>
+      <div class="unit"><span class="num" id="cdDays">--</span><span class="lbl">days</span></div>
+      <div class="unit"><span class="num" id="cdHours">--</span><span class="lbl">hours</span></div>
+      <div class="unit"><span class="num" id="cdMinutes">--</span><span class="lbl">minutes</span></div>
+      <div class="unit"><span class="num" id="cdSeconds">--</span><span class="lbl">seconds</span></div>
+    </div>
+    <p class="target" id="target"></p>
+    <p class="sync" id="sync" data-trust="pending">Clock: <span class="src" id="src">syncing…</span><span id="age"></span></p>
+  </header>
+
+  <!-- Main: interactive 32-bit counter, then the written explanation -->
+  <main>
+    <section class="panel panel--live" aria-labelledby="regTitle">
+      <h2 id="regTitle">Inside the 32-bit counter</h2>
+      <p>Unix time counts seconds since <span class="mono">1970-01-01 00:00:00 UTC</span>. Pick a moment to see how a signed 32-bit <code>time_t</code> stores it.</p>
+
+      <p class="seg-label" id="segLabel">Choose a moment to inspect</p>
+      <fieldset class="seg" aria-labelledby="segLabel">
+        <legend class="sr">Clock state</legend>
+        <label><input type="radio" name="mode" value="live" checked autocomplete="off" /><span>Now<small>live</small></span></label>
+        <label><input type="radio" name="mode" value="limit" autocomplete="off" /><span>Last valid second<small>03:14:07 UTC</small></span></label>
+        <label><input type="radio" name="mode" value="overflow" autocomplete="off" /><span>One second later<small>wraps to 1901</small></span></label>
+      </fieldset>
+
+      <div class="banner" id="banner" hidden>
+        <strong>Signed integer overflow</strong>
+        Bit 31 flipped from 0 to 1, so the value wrapped to <span class="mono">-2,147,483,648</span> and the decoded date jumped back to 1901-12-13.
+      </div>
+
+      <dl class="readouts">
+        <div class="wide"><dt>Date this counter value decodes to</dt><dd id="epochDate">--</dd><dd class="note" id="epochLocal"></dd></div>
+        <div><dt>Unix timestamp</dt><dd id="epochDec">--</dd><dd class="note">Seconds since 1 Jan 1970, 00:00:00 UTC</dd></div>
+        <div><dt>Same value in hexadecimal</dt><dd id="epochHex">0x--------</dd><dd class="note">What the hardware stores</dd></div>
+        <div><dt>Seconds left before overflow</dt><dd id="remaining">--</dd><dd class="note" id="remainingNote"></dd></div>
+      </dl>
+
+      <p class="register-head" id="regHead">The same value as 32 bits</p>
+      <p class="register-note">Bit 31 is the sign (0 positive, 1 negative). Bits 30 to 0 hold the value.</p>
+      <div class="register" id="register" role="img" aria-labelledby="regHead" aria-describedby="regBits"></div>
+      <p class="sr" id="regBits"></p>
+
+      <div class="legend" aria-hidden="true">
+        <span><b class="k-sign"></b>Sign bit (31)</span>
+        <span><b class="k-on"></b>Bit is 1</span>
+        <span><b></b>Bit is 0</span>
+      </div>
+
+      <div class="progress">
+        <div class="progress-row"><span>Share of the positive range used (0 to 2,147,483,647)</span><span id="pct" class="pct">--</span></div>
+        <div class="track"><div class="fill" id="fill"></div></div>
+        <div class="progress-ends"><span>1 Jan 1970</span><span>19 Jan 2038</span></div>
+      </div>
+    </section>
+
+    <!-- Short explainer cards; the full write-up lives in README.md -->
+    <section class="explain" aria-labelledby="aboutTitle">
+      <h2 class="sr" id="aboutTitle">About the Year 2038 problem</h2>
+      <article>
+        <h3>What is Y2K38?</h3>
+        <p>Some software and hardware stores time as a <strong>signed 32-bit integer</strong> of seconds since the Unix epoch. At 03:14:07 UTC on 19 January 2038 that counter reaches its largest positive value and wraps on the next second.</p>
+      </article>
+      <article>
+        <h3>Why it happens</h3>
+        <p>Two’s complement reserves one bit for the sign (0 is positive, 1 is negative), leaving 31 bits for the value.</p>
+        <div class="math">2<sup>31</sup> − 1 = <em>2,147,483,647</em> (0x7FFFFFFF)<br />+ 1 second = <u>−2,147,483,648</u> (0x80000000)</div>
+        <p>Read as <strong>unsigned</strong>, the same 32 bits last until 7 February 2106. NTP’s own 32-bit era counter rolls over earlier, in February 2036.</p>
+      </article>
+      <article>
+        <h3>Who is affected</h3>
+        <ul>
+          <li><strong>Embedded and IoT:</strong> industrial controllers, routers and vehicle ECUs running frozen 32-bit firmware.</li>
+          <li><strong>Legacy data:</strong> older database schemas, file headers and protocols with 32-bit time fields.</li>
+          <li><strong>Already visible:</strong> certificates, bonds, mortgages and leases that expire after 2038 can trigger bugs today.</li>
+        </ul>
+      </article>
+      <article>
+        <h3>How it’s being fixed</h3>
+        <ul>
+          <li><strong>64-bit <code>time_t</code>:</strong> pushes the limit out about 292 billion years.</li>
+          <li><strong>Linux 5.6+ and glibc 2.34+:</strong> 64-bit time on 32-bit targets, enabled with <code>_TIME_BITS=64</code> (plus <code>_FILE_OFFSET_BITS=64</code>). Opt-in, not the default.</li>
+          <li><strong>Modern platforms:</strong> 64-bit Linux, macOS, iOS and Windows (even 32-bit builds) use 64-bit time. 32-bit Android and many 32-bit Linux builds still use a 32-bit <code>time_t</code>.</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <p>Dates are shown in UTC, with your local time underneath where it differs. INT32_MAX = 2,147,483,647 (0x7FFFFFFF).</p>
+    <p>Privacy: the page asks this site’s server for the time first. If that fails it contacts timeapi.io, worldtimeapi.org or time.now, which can see your IP address.</p>
+    <p>For developers: add <code>?now=2038-01-19T03:14:00Z</code> to simulate a moment, or <code>#selftest</code> to run console checks.</p>
+  </footer>
+</div>
+
+<!-- Scripts (classic, deferred, in dependency order). Each one adds to the shared window.Y2K38 namespace.
+     constants     -> INT32 limits and the overflow instant
+     time-format   -> date/duration formatting and parsing helpers
+     trusted-clock -> verified UTC clock (own server, then public time APIs)
+     selftest      -> console checks, only runs on #selftest
+     main          -> reads the clock and renders the page -->
+<script src="scripts/constants.js" defer></script>
+<script src="scripts/time-format.js" defer></script>
+<script src="scripts/trusted-clock.js" defer></script>
+<script src="scripts/selftest.js" defer></script>
+<script src="scripts/main.js" defer></script>
+</body>
+</html>

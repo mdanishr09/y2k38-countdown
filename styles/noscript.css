@@ -1,0 +1,8 @@
+/* =============================================================
+   noscript.css
+   Loaded only when JavaScript is disabled (via <noscript> in index.html).
+   Hides the live widgets, which cannot work without JS, and keeps the
+   static explanation readable.
+   ============================================================= */
+
+.countdown, .cd-cap, .target, .sync, .panel--live, .status, .load-error { display: none; }

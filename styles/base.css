@@ -1,0 +1,27 @@
+/* =============================================================
+   base.css
+   Base layer: box model reset, page shell, typography and shared helpers (.sr, .mono, focus ring).
+   Written mobile-first; larger screens are handled in responsive.css.
+   ============================================================= */
+
+/* ---------- Base (mobile first) ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; background: var(--bg); overflow-wrap: break-word; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 1rem/1.6 var(--sans);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { width: 100%; max-width: 70rem; margin-inline: auto; padding: 1.5rem var(--gutter) 3rem; }
+h1, h2, h3 { line-height: 1.1; margin: 0; letter-spacing: -0.02em; }
+p { margin: 0; }
+code, .mono { font-family: var(--mono); }
+.mono { display: inline-block; max-width: 100%; overflow-wrap: anywhere; vertical-align: bottom; }   /* moves to the next line as a unit; only breaks inside if it is wider than the line */
+code { font-size: .9em; background: var(--raised); padding: .1em .4em; border-radius: 4px; overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid var(--ice); outline-offset: 3px; border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
