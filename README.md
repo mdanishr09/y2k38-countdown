@@ -2,7 +2,7 @@
 
 A small, dependency-free website that counts down to **03:14:08 UTC on 19 January 2038**, the moment a signed 32-bit Unix clock runs out of numbers. It also shows, bit by bit, what happens inside the counter when it overflows.
 
-> Live site: `https://<your-username>.github.io/<repository-name>/`
+> Live site: `https://mdanishr09.github.io/y2k38-countdown/`
 
 ---
 
